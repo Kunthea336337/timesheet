@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Staff timesheet – daily report</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3F6F9;--surface:#FFFFFF;--ink:#14202B;--muted:#5B6B7A;--line:#DCE3EA;
+  --accent:#0E5A78;--on-accent:#FFFFFF;
+  --in:#137A4B;--in-bg:#E3F4EB;--in-solid:#137A4B;--on-in:#FFFFFF;
+  --out:#2A4D8F;--out-bg:#E6EDFA;--out-solid:#2A4D8F;--on-out:#FFFFFF;
+  --late:#A8570A;--late-bg:#FCEFD9;--absent:#5F6B78;--absent-bg:#EAEEF2;
+  color-scheme:light;box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1720;--surface:#17212C;--ink:#E8EEF4;--muted:#9AA9B8;--line:#2A3745;
+    --accent:#5BC0E8;--on-accent:#06222E;
+    --in:#5FD39A;--in-bg:#153326;--in-solid:#5FD39A;--on-in:#07281A;
+    --out:#8FB0F0;--out-bg:#1B2A47;--out-solid:#8FB0F0;--on-out:#0B1B38;
+    --late:#F2B35E;--late-bg:#3A2A12;--absent:#9AA9B8;--absent-bg:#222D39;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1720;--surface:#17212C;--ink:#E8EEF4;--muted:#9AA9B8;--line:#2A3745;
+  --accent:#5BC0E8;--on-accent:#06222E;
+  --in:#5FD39A;--in-bg:#153326;--in-solid:#5FD39A;--on-in:#07281A;
+  --out:#8FB0F0;--out-bg:#1B2A47;--out-solid:#8FB0F0;--on-out:#0B1B38;
+  --late:#F2B35E;--late-bg:#3A2A12;--absent:#9AA9B8;--absent-bg:#222D39;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 20px 56px}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;padding-bottom:24px}
+.clock{font-size:clamp(46px,10vw,88px);font-weight:700;letter-spacing:-.03em;line-height:1}
+.date{color:var(--muted);margin-top:8px;font-size:16px}
+.setting{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+input,button{font:inherit;color:inherit}
+input[type=time],input[type=date],input[type=text]{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 10px;color:var(--ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.summary{display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.summary div{padding:14px 18px;border-left:1px solid var(--line)}
+.summary div:first-child{border-left:0}
+.summary b{display:block;font-size:26px;font-weight:700;line-height:1.2}
+.summary span{font-size:13px;color:var(--muted)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:28px 0 14px}
+.bar h2{margin:0 auto 0 0;font-size:20px;font-weight:600}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:7px 14px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--muted)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.in{background:var(--in-solid);color:var(--on-in);border-color:transparent}
+.btn.out{background:var(--out-solid);color:var(--on-out);border-color:transparent}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.fpcell{display:flex;align-items:center;gap:10px}
+.fpb{width:52px;height:52px;border-radius:50%;border:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;transition:transform .12s}
+.fpb svg{width:30px;height:30px}
+.fpb.in{background:var(--in-solid);color:var(--on-in)}
+.fpb.out{background:var(--out-solid);color:var(--on-out)}
+.fpb:not(:disabled):hover{transform:scale(1.07)}
+.fpb:not(:disabled):active{transform:scale(.92)}
+.fpb:disabled{background:var(--absent-bg);color:var(--absent);cursor:not-allowed;opacity:.65}
+.btn.ghost{background:transparent;color:var(--muted);padding:7px 10px}
+.btn.fp{display:inline-flex;align-items:center;gap:8px;padding:8px 16px 8px 12px;font-weight:600}
+.btn.fp svg{width:26px;height:26px;flex:none;transition:transform .15s}
+.btn.fp:hover svg{transform:scale(1.1)}
+.btn.fp:active svg{transform:scale(.88)}
+.add{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.add input{flex:1 1 160px;min-width:0}
+.tablebox{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th{text-align:left;font-weight:500;font-size:13px;color:var(--muted);padding:12px 16px;border-bottom:1px solid var(--line)}
+td{padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.who b{display:block;font-weight:600}
+.who small{color:var(--muted)}
+.rm{background:none;border:0;padding:0;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline}
+.rm.sure{color:var(--late)}
+.chip{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:500;margin-right:6px}
+.chip.in{background:var(--in-bg);color:var(--in)}
+.chip.out{background:var(--out-bg);color:var(--out)}
+.chip.late{background:var(--late-bg);color:var(--late)}
+.chip.absent{background:var(--absent-bg);color:var(--absent)}
+.empty{text-align:center;color:var(--muted);padding:36px 16px}
+.act{white-space:nowrap}
+.sync{margin:0 0 12px;font-size:13px;color:var(--in)}
+.sync.warn{color:var(--late)}
+.qr{display:flex;gap:24px;align-items:center;flex-wrap:wrap;margin-top:28px;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+#qrcode{background:#fff;padding:10px;border-radius:8px;line-height:0}
+#qrcode img,#qrcode canvas{display:block}
+.qrtext{flex:1 1 260px}
+.qrtext h2{margin:0 0 4px;font-size:18px;font-weight:600}
+.qrtext p{margin:0 0 12px;color:var(--muted)}
+.qrtext label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.qrtext input{width:100%}
+@media (max-width:640px){.summary{grid-template-columns:repeat(2,1fr)}.summary div{border-left:0;border-top:1px solid var(--line)}.summary div:nth-child(-n+2){border-top:0}}
+@media print{
+  .noprint{display:none!important}
+  body{background:#fff;color:#000}
+  .tablebox,.summary{border-color:#999}
+  .fpb{display:none}
+  :root{--surface:#fff;--ink:#000;--muted:#444;--line:#bbb}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero noprint">
+    <div>
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="date" id="today"></div>
+    </div>
+    <div class="setting">
+      <label for="start">Work starts at (later arrivals count as late)</label>
+      <input type="time" id="start" value="08:00">
+    </div>
+  </header>
+
+  <p class="sync noprint" id="sync"></p>
+  <section class="summary" id="summary"></section>
+
+  <div class="bar">
+    <h2 id="title">Daily report</h2>
+    <span class="noprint" style="display:contents">
+      <button class="btn" id="prev" aria-label="Previous day">Previous day</button>
+      <input type="date" id="date" aria-label="Report date">
+      <button class="btn" id="next" aria-label="Next day">Next day</button>
+      <button class="btn" id="todayBtn">Today</button>
+      <button class="btn primary" id="print">Print report</button>
+    </span>
+  </div>
+
+  <div class="add noprint">
+    <input type="text" id="name" placeholder="Staff name" maxlength="60" aria-label="Staff name">
+    <input type="text" id="role" placeholder="Position (optional)" maxlength="60" aria-label="Position">
+    <button class="btn primary" id="addBtn">Add staff</button>
+  </div>
+
+  <div class="tablebox">
+    <table>
+      <thead><tr>
+        <th>Staff</th><th>Check in</th><th>Check out</th><th>Hours</th><th>Status</th><th class="noprint">Reset</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <section class="qr noprint">
+    <div id="qrcode" aria-label="QR code for the timesheet link"></div>
+    <div class="qrtext">
+      <h2>Scan to open the timesheet</h2>
+      <p>Scan with a phone camera to open the check-in page. Each person must be signed in to Claude and have Contributor (or Editor) access to the page to save check-ins.</p>
+      <label for="qrurl">Page link</label>
+      <input type="text" id="qrurl" value="https://claude.ai/artifact/8ZnVzYaZgvHbtUXNK2UJPp">
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+var KEY='timesheet-v1';
+var state={staff:[],logs:{},start:'08:00'};
+try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.staff)state=s}catch(e){}
+function save(){if(DB)return;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+var $=function(q){return document.querySelector(q)};
+var pad=function(n){return String(n).padStart(2,'0')};
+function fmtDate(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function todayStr(){return fmtDate(new Date())}
+function nowHM(){var d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())}
+function toMin(t){if(!t)return null;var p=t.split(':');return +p[0]*60+ +p[1]}
+function fmtDur(m){return Math.floor(m/60)+'h '+pad(m%60)+'m'}
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var FP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>';
+function fpBtn(act,id,off,label){return '<button class="fpb '+act+'" data-act="'+act+'" data-id="'+id+'"'+(off?' disabled':'')+' aria-label="'+label+'" title="'+label+'">'+FP+'</button>'}
+var viewDate=todayStr(),pending=null;
+
+function rec(id){return (state.logs[viewDate]||{})[id]||{in:'',out:''}}
+function setRec(id,patch){
+  var day=state.logs[viewDate]=state.logs[viewDate]||{};
+  var r=Object.assign({in:'',out:''},day[id],patch);
+  if(!r.in&&!r.out)delete day[id];else day[id]=r;
+  save();render();dbLog(id);
+}
+
+function render(){
+  var isToday=viewDate===todayStr();
+  var startMin=toMin(state.start);
+  var present=0,late=0,still=0,absent=0,total=0;
+  var html=state.staff.map(function(p){
+    var r=rec(p.id),i=toMin(r.in),o=toMin(r.out);
+    var dur=null,status,cls,lateChip='';
+    if(i===null){absent++;status=isToday?'Not in yet':'Absent';cls='absent'}
+    else{
+      present++;
+      if(i>startMin){late++;lateChip='<span class="chip late">Late '+(i-startMin)+' min</span>'}
+      if(o===null){still++;status=isToday?'Working':'No check-out';cls=isToday?'in':'late'}
+      else{status='Completed';cls='out';if(o>i){dur=o-i;total+=dur}else dur=-1}
+    }
+    var act='';
+    if(r.in||r.out)act+=' <button class="btn ghost" data-act="clear" data-id="'+p.id+'">Clear</button>';
+    var sure=pending===p.id;
+    return '<tr><td class="who"><b>'+esc(p.name)+'</b>'+(p.role?'<small>'+esc(p.role)+'</small><br>':'')
+      +'<button class="rm noprint'+(sure?' sure':'')+'" data-act="remove" data-id="'+p.id+'">'+(sure?'Confirm remove':'Remove')+'</button></td>'
+      +'<td><div class="fpcell">'+fpBtn('in',p.id,!isToday||i!==null,'Check in')+'<input type="time" data-f="in" data-id="'+p.id+'" value="'+r.in+'" aria-label="Check in time for '+esc(p.name)+'"></div></td>'
+      +'<td><div class="fpcell">'+fpBtn('out',p.id,!isToday||i===null||o!==null,'Check out')+'<input type="time" data-f="out" data-id="'+p.id+'" value="'+r.out+'" aria-label="Check out time for '+esc(p.name)+'"></div></td>'
+      +'<td>'+(dur===null?'—':dur<0?'Check times':fmtDur(dur))+'</td>'
+      +'<td><span class="chip '+cls+'">'+status+'</span>'+lateChip+'</td>'
+      +'<td class="act noprint">'+act+'</td></tr>';
+  }).join('');
+  $('#rows').innerHTML=html||'<tr><td class="empty" colspan="6">No staff yet. Add a name above to start recording check-ins.</td></tr>';
+  $('#summary').innerHTML=
+    '<div><b>'+present+'</b><span>Present</span></div>'+
+    '<div><b>'+late+'</b><span>Late arrivals</span></div>'+
+    '<div><b>'+still+'</b><span>'+(isToday?'Still in':'No check-out')+'</span></div>'+
+    '<div><b>'+absent+'</b><span>Absent</span></div>'+
+    '<div><b>'+fmtDur(total)+'</b><span>Hours logged</span></div>';
+  var p=viewDate.split('-');
+  $('#title').textContent='Daily report – '+new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('#date').value=viewDate;$('#date').max=todayStr();
+  $('#next').disabled=viewDate>=todayStr();
+}
+
+function shift(n){
+  var p=viewDate.split('-'),d=new Date(+p[0],+p[1]-1,+p[2]+n);
+  var f=fmtDate(d);if(f<=todayStr()){viewDate=f;watchLogs();render()}
+}
+function addStaff(){
+  var n=$('#name').value.trim();
+  if(!n){$('#name').focus();return}
+  var np={id:'s'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),name:n,role:$('#role').value.trim()};
+  state.staff.push(np);
+  $('#name').value='';$('#role').value='';save();render();$('#name').focus();dbAddStaff(np);
+}
+
+$('#rows').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-act]');if(!b)return;
+  var id=b.dataset.id,a=b.dataset.act;
+  if(a==='in')setRec(id,{in:nowHM()});
+  else if(a==='out')setRec(id,{out:nowHM()});
+  else if(a==='clear'){if(state.logs[viewDate])delete state.logs[viewDate][id];save();render();dbLog(id)}
+  else if(a==='remove'){
+    if(pending===id){state.staff=state.staff.filter(function(x){return x.id!==id});pending=null;save();render();dbDelStaff(id)}
+    else{pending=id;render();setTimeout(function(){pending=null;render()},3000)}
+  }
+});
+$('#rows').addEventListener('change',function(e){
+  var t=e.target;if(t.dataset&&t.dataset.f){var o={};o[t.dataset.f]=t.value;setRec(t.dataset.id,o)}
+});
+$('#addBtn').addEventListener('click',addStaff);
+['#name','#role'].forEach(function(q){$(q).addEventListener('keydown',function(e){if(e.key==='Enter')addStaff()})});
+$('#prev').addEventListener('click',function(){shift(-1)});
+$('#next').addEventListener('click',function(){shift(1)});
+$('#todayBtn').addEventListener('click',function(){viewDate=todayStr();watchLogs();render()});
+$('#date').addEventListener('change',function(e){viewDate=e.target.value||todayStr();watchLogs();render()});
+$('#start').addEventListener('change',function(e){state.start=e.target.value||'08:00';save();render();dbStart()});
+$('#print').addEventListener('click',function(){window.print()});
+
+function tick(){
+  var d=new Date();
+  $('#clock').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  $('#today').textContent=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+function makeQR(){
+  var box=$('#qrcode'),u=$('#qrurl').value.trim();
+  box.innerHTML='';
+  if(!u||typeof QRCode==='undefined'){box.textContent=u?'QR code could not load.':'Enter a link.';return}
+  try{new QRCode(box,{text:u,width:176,height:176,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})}catch(e){box.textContent='Link is too long for a QR code.'}
+}
+$('#qrurl').addEventListener('input',function(e){state.qrUrl=e.target.value;save();makeQR()});
+if(state.qrUrl)$('#qrurl').value=state.qrUrl;
+$('#start').value=state.start;
+var DB=null,unLogs=null;
+function note(t,warn){var n=$('#sync');n.textContent=t;n.className='sync noprint'+(warn?' warn':'')}
+function fail(e){note('Could not save or load shared data'+(e&&e.message?' ('+e.message+')':'')+'. You may need Contributor access – ask the page owner.',true)}
+function dbLog(id){
+  if(!DB)return;
+  var r=(state.logs[viewDate]||{})[id],ref=DB.doc('logs/'+viewDate+'_'+id);
+  var p=r?ref.set({date:viewDate,staffId:id,in:r.in||'',out:r.out||''}):ref.delete();
+  Promise.resolve(p).catch(fail);
+}
+function dbAddStaff(p){if(DB)Promise.resolve(DB.doc('staff/'+p.id).set({name:p.name,role:p.role})).catch(fail)}
+function dbDelStaff(id){if(DB)Promise.resolve(DB.doc('staff/'+id).delete()).catch(fail)}
+function dbStart(){if(DB)Promise.resolve(DB.doc('settings/main').set({start:state.start})).catch(fail)}
+function watchLogs(){
+  if(!DB)return;
+  if(unLogs)unLogs();
+  var d=viewDate;
+  unLogs=DB.collection('logs').where('date','==',d).onSnapshot(function(s){
+    var m={};
+    s.docs.forEach(function(x){var v=x.data();m[v.staffId]={in:v.in||'',out:v.out||''}});
+    state.logs[d]=m;render();
+  },fail);
+}
+function connect(){
+  if(typeof claude==='undefined'||!claude.use){note('Shared mode is unavailable here – data is saved on this device only.',true);return}
+  note('Connecting to shared data…');
+  var timer=setTimeout(function(){note('Can’t reach shared data yet. Showing what is saved on this device.',true)},10000);
+  claude.use('db').then(function(db){
+    if(!db){clearTimeout(timer);note('Sign in to Claude to share check-ins. Until then data is saved on this device only.',true);return}
+    DB=db;state.staff=[];state.logs={};render();
+    DB.collection('staff').onSnapshot(function(s){
+      clearTimeout(timer);note('Live – shared with everyone who opens this page.');
+      state.staff=s.docs.map(function(x){var v=x.data();return {id:x.id,name:v.name||'',role:v.role||''}});
+      render();
+    },fail);
+    DB.doc('settings/main').onSnapshot(function(s){
+      if(s.exists){state.start=s.data().start||'08:00';$('#start').value=state.start;render()}
+    },fail);
+    watchLogs();
+  }).catch(function(){clearTimeout(timer);note('Shared data is unavailable. Data is saved on this device only.',true)});
+}
+tick();setInterval(tick,1000);render();makeQR();connect();
+</script>
+</body>
+</html>
